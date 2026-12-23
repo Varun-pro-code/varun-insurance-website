@@ -1,5 +1,7 @@
 const WHATSAPP = '919313787913';
 const waLink = (msg) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+// Google Apps Script web app that saves enquiries to the customer sheet. Empty = WhatsApp only.
+const LEADS_URL = 'https://script.google.com/macros/s/AKfycbywma0D3pwDaXOvxtjACerDwxfWU4v7fDKDDpKzwuuFnBCqnNYa8FhqS8z7RJpkQcARrQ/exec';
 
 // Every [data-msg] link opens WhatsApp with its prefilled message.
 document.querySelectorAll('[data-msg]').forEach((a) => {
@@ -19,7 +21,7 @@ burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expande
 navLinks.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
 
-// Lead form -> WhatsApp message (no backend; nothing is stored).
+// Lead form -> WhatsApp message, plus a copy to the customer sheet when LEADS_URL is set.
 function leadMessage(d) {
   return [
     'Hi Varun, I would like a free life insurance consultation.',
@@ -40,7 +42,9 @@ const form = document.getElementById('lead-form');
 const note = document.getElementById('form-note');
 form.addEventListener('submit', (e) => {
   e.preventDefault(); // browser has already validated required fields + mobile pattern
-  window.open(waLink(leadMessage(Object.fromEntries(new FormData(form)))), '_blank', 'noopener');
+  const data = Object.fromEntries(new FormData(form));
+  if (LEADS_URL) fetch(LEADS_URL, { method: 'POST', mode: 'no-cors', keepalive: true, body: new URLSearchParams(data) }).catch(() => {});
+  window.open(waLink(leadMessage(data)), '_blank', 'noopener');
   form.reset();
   note.textContent = 'Thank you! WhatsApp has opened with your details. Just press send.';
   note.classList.add('ok');
